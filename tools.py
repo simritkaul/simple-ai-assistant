@@ -1,6 +1,9 @@
+import json
 from datetime import datetime
 
 import requests
+
+from Utilities.utilities import log
 
 
 def get_current_time():
@@ -18,6 +21,7 @@ def get_home_city():
 def get_city_weather(city: str):
     url = f"https://wttr.in/{city}?format=3"
     res = requests.get(url, timeout=10)
+    res.raise_for_status()
     return res.text
 
 
@@ -43,6 +47,7 @@ TOOLS = [
                         "description": "city to get the weather for",
                     }
                 },
+                "required": ["city"],
             },
         },
     },
@@ -70,3 +75,20 @@ TOOL_NAME_MAP = {
     "get_current_city": get_current_city,
     "get_home_city": get_home_city,
 }
+
+
+def run_tool(tool_call):
+    func_name = tool_call.function.name
+    func_args = {}
+
+    try:
+        func_args = json.loads(tool_call.function.arguments or "{}")
+        log(f"🔧 {func_name}({func_args})")
+        fn = TOOL_NAME_MAP[func_name]
+        res = fn(**func_args)
+    except Exception as e:  # noqa: BLE001
+        res = f"Error while running {func_name}: {e}"
+
+    log(f"  ↳ {res}")
+
+    return res

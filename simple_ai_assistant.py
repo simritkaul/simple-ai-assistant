@@ -1,12 +1,12 @@
-import json
 import os
 
 from dotenv import load_dotenv
 from openai import OpenAI
 
-from tools import TOOL_NAME_MAP, TOOLS
-
 load_dotenv()
+
+from tools import TOOLS, run_tool
+from Utilities.utilities import log
 
 client = OpenAI(base_url=os.getenv("BASE_URL"), api_key=os.getenv("API_KEY"))
 
@@ -47,18 +47,12 @@ while True:
         if not ai_message.tool_calls:
             break
 
+        log(f"Step {step + 1}: model requested {len(ai_message.tool_calls)} tool calls")
+
         messages.append(ai_message)
 
         for tool_call in ai_message.tool_calls:
-            func_name = tool_call.function.name
-            func_args = {}
-
-            try:
-                func_args = json.loads(tool_call.function.arguments or "{}")
-                fn = TOOL_NAME_MAP[func_name]
-                res = fn(**func_args)
-            except Exception as e:  # noqa: BLE001
-                res = f"Error while running {func_name}: {e}"
+            res = run_tool(tool_call)
 
             messages.append(
                 {"role": "tool", "tool_id": tool_call.id, "content": str(res)}
@@ -69,4 +63,4 @@ while True:
         continue
 
     messages.append(ai_message)
-    print("AI: " + ai_message.content)
+    print("AI: " + (ai_message.content or ""))
