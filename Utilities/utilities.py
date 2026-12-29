@@ -1,12 +1,9 @@
 import os
 
-START_SEQUENCE = "\033[90m"  # ANSI escape code for gray text
-END_SEQUENCE = "\033[0m"  # ANSI escape code to reset text colour
+START_SEQUENCE = "\033[90m"
+END_SEQUENCE = "\033[0m"
 
 
-debug_enabled = os.getenv("DEBUG") == "True"
-
-
-def log(text: str):
-    if debug_enabled:
+def log(text: str) -> None:
+    if os.getenv("DEBUG") == "True":
         print(f" {START_SEQUENCE}{text}{END_SEQUENCE}")
